@@ -49,6 +49,28 @@ KEY_ENV = {
 }
 
 
+def load_env_file(path: Path) -> List[str]:
+    """Read KEY=VALUE lines from a local, git-ignored .env file into os.environ.
+
+    Variables already set in the environment win. Returns the names loaded
+    (never the values). Lines starting with # and blank lines are ignored.
+    """
+    loaded: List[str] = []
+    path = Path(path)
+    if not path.exists():
+        return loaded
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        k, v = k.strip(), v.strip().strip('"').strip("'")
+        if k and v and k not in os.environ:
+            os.environ[k] = v
+            loaded.append(k)
+    return loaded
+
+
 def binance_signature(secret: str, query: str) -> str:
     return hmac.new(secret.encode(), query.encode(), hashlib.sha256).hexdigest()
 
@@ -129,12 +151,16 @@ class TestnetClient:
             p = dict(params, recvWindow=5000, timestamp=int(time.time() * 1000))
             q = urlencode(p)
             q += "&signature=" + binance_signature(self.secret, q)
+            if not (self.key and self.secret):
+                raise RuntimeError(f"{self.name}: no API key/secret in the environment")
             r = requests.request(method, f"{self.base}{path}?{q}", headers={"X-MBX-APIKEY": self.key},
                                  timeout=self.timeout)
             data = r.json()
             if r.status_code != 200:
                 raise RuntimeError(f"{self.name} {path}: HTTP {r.status_code} {data}")
             return data
+        if not (self.key and self.secret):
+            raise RuntimeError(f"{self.name}: no API key/secret in the environment")
         ts, rw = str(int(time.time() * 1000)), "5000"
         if method == "GET":
             payload = urlencode(params)
@@ -150,6 +176,22 @@ class TestnetClient:
         if data.get("retCode") != 0:
             raise RuntimeError(f"{self.name} {path}: {data.get('retCode')} {data.get('retMsg')}")
         return data["result"]
+
+    def balances(self, assets=("USDT", "BTC", "ETH")) -> Dict[str, float]:
+        """Read-only signed call: free balance of a few assets. Proves the keys work."""
+        if self.exchange == "binance" and self.kind == "spot":
+            rows = self._send("GET", "/api/v3/account", {"omitZeroBalances": "true"})["balances"]
+            return {r["asset"]: float(r["free"]) for r in rows if r["asset"] in assets}
+        if self.exchange == "binance":
+            rows = self._send("GET", "/fapi/v2/balance", {})
+            return {r["asset"]: float(r["availableBalance"]) for r in rows if r["asset"] in assets}
+        res = self._send("GET", "/v5/account/wallet-balance", {"accountType": "UNIFIED"})
+        out: Dict[str, float] = {}
+        for acct in res.get("list", []):
+            for c in acct.get("coin", []):
+                if c["coin"] in assets:
+                    out[c["coin"]] = float(c.get("walletBalance") or 0)
+        return out
 
     def place_ioc(self, symbol: str, side: str, qty: Decimal, price: Decimal) -> Fill:
         method, path, params = self.build_order(symbol, side, qty, price)

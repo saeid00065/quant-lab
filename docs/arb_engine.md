@@ -53,8 +53,15 @@ python scripts/arb.py testnet --strategy basis --send        # real TESTNET orde
 OCaml on Windows: install via https://ocaml.org/install (opam / Diskuv), then
 `dune build`. Without it, everything runs on the Python core.
 
-Testnet keys go in environment variables (never in code, files under git, or chat):
-`BINANCE_TESTNET_KEY/SECRET`, `BINANCE_FUTURES_TESTNET_KEY/SECRET`, `BYBIT_TESTNET_KEY/SECRET`.
+Testnet keys: copy `.env.example` to `.env` (git-ignored) and fill it in, or set the
+same names as environment variables (those win over `.env`). Never commit keys or paste them in chat.
+`python scripts/arb.py keys` checks each venue with a read-only signed balance call and places no orders.
+
+| Testnet | Covers | Get keys |
+|---|---|---|
+| Binance Spot | triangular; spot leg of basis and cross | testnet.binance.vision, GitHub login |
+| Binance Futures | perp leg of basis | testnet.binancefuture.com |
+| Bybit | spot + perp in one account; second venue for cross | testnet.bybit.com |
 
 Outputs: `results/arb/scan_*.jsonl`, `results/arb/testnet_*.jsonl`, and
 `results/arb/KILL` when halted (git-ignored). Delete `KILL` by hand after checking positions.

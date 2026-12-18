@@ -1,6 +1,7 @@
 """Arbitrage engine command line.
 
   python scripts/arb.py core                       # which pricing core is in use
+  python scripts/arb.py keys                       # check testnet keys (read-only balances)
   python scripts/arb.py scan --iterations 30       # read-only scan of real (mainnet) books
   python scripts/arb.py testnet --strategy cross   # dry run against testnet books (no orders)
   python scripts/arb.py testnet --strategy cross --send   # real TESTNET orders (needs keys)
@@ -19,7 +20,7 @@ sys.path.insert(0, str(ROOT))
 
 from src.arb.core import get_core  # noqa: E402
 from src.arb.scanner import BasisConfig, CrossConfig, Scanner, TriangleConfig  # noqa: E402
-from src.arb.testnet import Executor, RiskLimits  # noqa: E402
+from src.arb.testnet import KEY_ENV, Executor, RiskLimits, TestnetClient, load_env_file  # noqa: E402
 
 OUT = ROOT / "results" / "arb"
 
@@ -29,11 +30,30 @@ def venue(s: str):
     return ex, kind
 
 
+def check_keys() -> int:
+    """For each testnet venue: are keys set, and does a signed read-only call work? Places no orders."""
+    import os
+    bad = 0
+    for (ex, kind), (k, sec) in KEY_ENV.items():
+        name = f"{ex}-{kind}-testnet"
+        if not (os.environ.get(k) and os.environ.get(sec)):
+            print(f"{name:28s} MISSING  set {k} and {sec}")
+            continue
+        try:
+            bal = TestnetClient(ex, kind, dry_run=False).balances()
+            print(f"{name:28s} OK       balances {bal or '(none of USDT/BTC/ETH)'}")
+        except Exception as e:
+            bad += 1
+            print(f"{name:28s} FAILED   {str(e)[:160]}")
+    return 1 if bad else 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--core", default="auto", choices=["auto", "ocaml", "python"])
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("core")
+    sub.add_parser("keys", help="check testnet API keys with a read-only balance call")
 
     sc = sub.add_parser("scan", help="read-only opportunity scan")
     sc.add_argument("--strategies", default="cross,triangle,basis")
@@ -78,6 +98,11 @@ def main(argv=None) -> int:
     tn.add_argument("--max-notional", type=float, default=50.0)
     tn.add_argument("--max-orders", type=int, default=20)
     a = ap.parse_args(argv)
+    loaded = load_env_file(ROOT / ".env")
+    if loaded:
+        print(f"loaded from .env: {', '.join(sorted(loaded))}")
+    if a.cmd == "keys":
+        return check_keys()
 
     core = get_core(a.core)
     try:
