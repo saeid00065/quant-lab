@@ -10,3 +10,6 @@ results/
 proxy.txt
 .hypothesis/
 research/*/out/equity_*.csv
+
+# OCaml build output
+engine/ocaml/_build/

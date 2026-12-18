@@ -9,6 +9,7 @@ It currently includes:
 - Backtesting (vectorized equity curve + metrics)
 - Basic parameter optimization (grid search)
 - Simple reporting (download metrics / trades)
+- Arbitrage engine prototype (OCaml pricing core + Python, testnet only): see `docs/arb_engine.md`
 
 ## Quick start
 

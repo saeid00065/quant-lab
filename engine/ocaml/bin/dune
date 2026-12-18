@@ -1,0 +1,4 @@
+(executable
+ (name arbcore_cli)
+ (public_name arbcore)
+ (libraries arbcore))

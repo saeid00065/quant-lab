@@ -1,0 +1,4 @@
+opam-version: "2.0"
+synopsis: "Quant Lab arbitrage pricing core (pure math, no I/O to exchanges)"
+depends: ["ocaml" {>= "4.14"} "dune" {>= "3.0"}]
+build: [["dune" "build" "-p" name "-j" jobs]]
