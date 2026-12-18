@@ -1,26 +1,28 @@
 # Quant Lab
 
-This repository provides the computational components for a quantitative lab.
+A research workspace for testing trading ideas honestly: real market data with quality checks,
+a tested backtest engine, pre-registered research specs, and a static HTML dashboard.
 
-It currently includes:
-- Data loading (CSV upload + built-in synthetic sample)
-- Indicator explorer (SMA/EMA/RSI/MACD)
-- Signal generation (SMA crossover example)
-- Backtesting (vectorized equity curve + metrics)
-- Basic parameter optimization (grid search)
-- Simple reporting (download metrics / trades)
+For the full map of folders, module status and the roadmap, see [`PROJECT_MAP.md`](PROJECT_MAP.md).
+Backtest rules every agent and contributor must follow are in [`AGENTS.md`](AGENTS.md).
+
+## What is here
+
+- **Data** — Dukascopy bid/ask and HistData 1-minute downloaders with quality checks
+  (`src/modules/dukascopy.py`, `src/data_loader.py`, `src/data_quality.py`, `scripts/`).
+- **Backtest engine** — `src/backtest.py`: long/flat positions, `open_next` or `close` fills,
+  fees and slippage paid at the fill. No shorts, stops, targets or multi-asset yet.
+- **Research** — one folder per idea under `research/`, each with a `SPEC.md` written before the data is seen.
+- **Dashboard** — static pages in `dist/`, served with the data-download API by `scripts/dashboard_server.py`.
+  The Overview, Equity, Trades and Risk pages still show demo numbers.
+- **Agents** — edge, SSRN and supervisor agents in `.claude/agents/`.
 
 ## Quick start
 
-1. Create a virtualenv (optional but recommended)
-2. Install deps:
-
 ```bash
-pip install -r requirements.txt
+pip install -r requirements.txt pytest
+python3 -m pytest -q
+python3 scripts/dashboard_server.py 8502
 ```
 
-3. Import the modules from `src/` in your preferred Python workflow.
-
-## Where to extend
-
-- Backend logic: `src/`
+On Windows, double-click `Run Dashboard.cmd` (dashboard) or `Download Data.cmd` (data).

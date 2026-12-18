@@ -1,7 +1,7 @@
 # نقشه پروژه Quant Lab
 
 > یک صفحه برای اینکه بدانی هر چیز کجاست، در چه وضعی است و کار بعدی چیست.
-> آخرین بازبینی: 2026-12-18 (commit `f8e292b`). هر بار که پوشه‌ای اضافه، حذف یا تمام شد، این فایل را به‌روز کن.
+> آخرین بازبینی: 2026-12-18 (پس از تمیزکاری مرحله ۱). هر بار که پوشه‌ای اضافه، حذف یا تمام شد، این فایل را به‌روز کن.
 
 وضعیت‌ها: **فعال** = استفاده و تست می‌شود · **ناقص** = هست ولی جایی استفاده نمی‌شود یا تست ندارد · **تمام‌شده** · **قدیمی** = باقی‌مانده از نسخه‌های قبل، کاندید حذف.
 
@@ -38,7 +38,7 @@ research/<idea>/   ──►  src/ (هسته)  ◄──  scripts/ (ابزار) 
 | ایده | وضعیت | تصمیم |
 |---|---|---|
 | `gld_overnight/` | تمام‌شده | رد — بعد از هزینه از buy-and-hold بهتر نشد (`SPEC.md`) |
-| `ssrn/` (شاخه `ssrn-research-agent`) | روی GitHub، هنوز merge نشده | ۱۵ ایده رتبه‌بندی‌شده از مقالات؛ هیچ‌کدام هنوز تست نشده |
+| `ssrn/` | فعال — ایجنت `ssrn` و `scripts/ssrn_search.py`, `scripts/ssrn_paper.py` | ۱۵ ایده رتبه‌بندی‌شده در `ideas.md`؛ هیچ‌کدام هنوز تست نشده. ادعای مقاله نتیجه ما نیست |
 
 قالب هر ایده: `SPEC.md` (قوانین و معیار قبولی پیش از دیدن داده) · `get_data.py` · `analyze.py` · `out/`.
 
@@ -49,6 +49,7 @@ research/<idea>/   ──►  src/ (هسته)  ◄──  scripts/ (ابزار) 
 | `dashboard_server.py` + `Run Dashboard.cmd` | سرور داشبورد روی `127.0.0.1:8502` و API دانلود | فعال |
 | `get_data.py`, `dukascopy_app.py` + `Download Data.cmd`, `Dukascopy Downloader.pyw` | دانلود و QC داده Dukascopy | فعال |
 | `get_histdata.py` | دانلود داده ۱ دقیقه‌ای HistData | فعال |
+| `ssrn_search.py`, `ssrn_paper.py` | جست‌وجوی مقاله از Crossref/arXiv/OpenAlex برای ایجنت SSRN | فعال، تست ندارد |
 | `Dashboard Launcher.pyw` | لانچر ویندوزی | فعال |
 
 ## ۵. داشبورد — `dist/`
@@ -66,21 +67,19 @@ research/<idea>/   ──►  src/ (هسته)  ◄──  scripts/ (ابزار) 
 | فایل | نقش |
 |---|---|
 | `AGENTS.md` | قواعد الزامی بک‌تست برای همه ایجنت‌ها |
-| `.claude/agents/edge.md` | بردن یک ایده تا تصمیم و ثبت در `dist/edge.html` |
+| `.claude/agents/edge.md` | بردن یک ایده تا تصمیم و ثبت در `dist/edge.html` و `research/ssrn/lessons.md` |
+| `.claude/agents/ssrn.md` | جست‌وجو و رتبه‌بندی ایده از مقالات در `research/ssrn/ideas.md` |
 | `.claude/agents/supervisor.md`, `.claude/skills/supervise` | بازبینی کار ایجنت‌های دیگر |
 | `benchmarks/` | آزمون ایجنت‌ها با تست‌های عمداً خراب (بیرون از `pytest.ini`) |
 
-## ۷. قدیمی — کاندید حذف
+## ۷. قدیمی
 
-| مسیر | چرا |
-|---|---|
-| `static/fix_modules.py`, `static/write_modules.py` | اسکریپت‌های یک‌باره با مسیر ویندوزی ثابت (`C:\Users\Lawrence\...`) |
-| `graphify-out/` | نقشه کد نسخه Streamlit حذف‌شده (`app.py`, `pages/`) |
-| `README.md` | هنوز «CSV upload» و نسخه قدیمی را توصیف می‌کند |
+حذف‌شده در مرحله ۱: `static/fix_modules.py`, `static/write_modules.py` (مسیر ویندوزی ثابت) و `graphify-out/` (نقشه نسخه Streamlit حذف‌شده). `README.md` بازنویسی شد.
+باقی‌مانده: `static/architecture_ref.png` (تصویر مرجع، جایی ارجاع نشده).
 
 ## ۸. مسیر بزرگ‌کردن پروژه (به ترتیب)
 
-1. **تمیزکاری:** merge یا بستن `ssrn-research-agent`؛ حذف موارد بخش ۷؛ به‌روزکردن `README.md`.
+1. ~~**تمیزکاری:** merge شاخه `ssrn-research-agent`؛ حذف موارد قدیمی؛ به‌روزکردن `README.md`.~~ انجام شد.
 2. **هسته کامل‌تر:** شورت، stop و حد سود، اندازه قرارداد و هزینه دوطرفه در `backtest.py`، هرکدام با تست جواب‌معلوم (طبق `AGENTS.md`). یا وصل‌کردن `execution.py` و `risk_management.py` به موتور، یا حذفشان.
 3. **چارچوب تحقیق قابل تکرار:** یک ابزار مشترک برای تقسیم زمانی، walk-forward، معیار پوچ و فشار هزینه تا هر ایده جدید فقط `SPEC.md` و قوانینش را بنویسد. `optimization.py` باید روی همین تقسیم زمانی کار کند.
 4. **داشبورد واقعی:** صفحه‌های `index/equity/trades/risk` خروجی واقعی آخرین تحقیق را بخوانند، نه demo.
