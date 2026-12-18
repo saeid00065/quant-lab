@@ -49,10 +49,9 @@ def grid_search_sma_crossover(
     if table.empty:
         raise ValueError("No valid parameter combinations found")
 
-    if objective == "max_drawdown":
-        table = table.sort_values(["max_drawdown"], ascending=True)
-    else:
-        table = table.sort_values([objective], ascending=False)
+    # Every objective is "higher is better": max_drawdown is <= 0, so the best is the one closest to 0.
+    # Stable sort keeps grid order for ties; NaN objectives go last.
+    table = table.sort_values([objective], ascending=False, kind="mergesort", na_position="last")
 
     best_row = table.iloc[0].to_dict()
     best = {"fast": int(best_row["fast"]), "slow": int(best_row["slow"]), "metrics": best_row}
