@@ -67,7 +67,8 @@ def backtest_from_positions(
     out["position_held"] = held.astype(int)
     out["strategy_return"] = (1 + held_prev * gap) * kept * (1 + held * move) - 1
     out["equity"] = config.initial_capital * (1 + out["strategy_return"]).cumprod()
-    out["drawdown"] = out["equity"] / out["equity"].cummax() - 1.0
+    # Running peak starts at initial capital, so a cost paid on bar 0 counts as drawdown.
+    out["drawdown"] = out["equity"] / out["equity"].cummax().clip(lower=config.initial_capital) - 1.0
 
     trades = []
     entry_index = None
@@ -93,11 +94,16 @@ def backtest_from_positions(
 
 
 def compute_metrics(equity_frame: pd.DataFrame, trades_df: pd.DataFrame) -> dict:
+    """Return-based metrics. Growth is measured from the equity before bar 0 (= initial capital, recovered as
+    equity[0] / (1 + strategy_return[0])), so a cost paid on bar 0 is counted. Time span is len-1 bars of
+    price movement at 252 bars/year (only correct for daily bars). Sharpe/Sortino: mean bar return / population
+    std x sqrt(252), no risk-free rate. max_drawdown is read from the frame's drawdown column."""
     eq = equity_frame["equity"]
     rets = equity_frame["strategy_return"]
-    total_return = float(eq.iloc[-1] / eq.iloc[0] - 1)
+    start = float(eq.iloc[0] / (1 + rets.iloc[0]))
+    total_return = float(eq.iloc[-1] / start - 1)
     years = max(len(eq) - 1, 1) / 252.0
-    cagr = float((eq.iloc[-1] / eq.iloc[0]) ** (1 / years) - 1) if years > 0 else 0.0
+    cagr = float((eq.iloc[-1] / start) ** (1 / years) - 1) if years > 0 else 0.0
     std = float(rets.std(ddof=0))
     downside = rets[rets < 0]
     down_std = float(downside.std(ddof=0))

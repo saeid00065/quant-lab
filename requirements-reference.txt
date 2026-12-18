@@ -1,0 +1,2 @@
+# Optional: independent reference for tests/test_gs_quant_reference.py (offline timeseries only).
+gs-quant==2.5.1
