@@ -6,6 +6,8 @@ from typing import Literal
 import numpy as np
 import pandas as pd
 
+from .risk_metrics import historical_var_cvar
+
 
 @dataclass(frozen=True)
 class BacktestConfig:
@@ -109,6 +111,11 @@ def compute_metrics(equity_frame: pd.DataFrame, trades_df: pd.DataFrame) -> dict
         "sharpe": float(rets.mean() / std * np.sqrt(252)) if std else np.nan,
         "sortino": float(rets.mean() / down_std * np.sqrt(252)) if down_std else np.nan,
     }
+    # Historical 1-bar VaR/CVaR of strategy returns, positive = loss fraction of equity (see src/risk_metrics.py).
+    # Flat bars (return 0) are included: this is the risk of the account per bar, not per trade. NaN when undefined.
+    var_95, cvar_95 = historical_var_cvar(rets.to_numpy(), 0.95)
+    metrics |= {"var_95_1bar": var_95, "cvar_95_1bar": cvar_95,
+                "cvar_975_1bar": historical_var_cvar(rets.to_numpy(), 0.975)[1]}
     if trades_df.empty:
         return metrics | {"trade_count": 0, "win_rate": np.nan, "avg_trade_return": np.nan, "median_trade_return": np.nan, "profit_factor": np.nan}
 
