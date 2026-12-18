@@ -173,7 +173,7 @@ def test_trade_ledger_reconciles_with_equity_when_flat_at_end(mode, data):
 def test_drawdown_matches_independent_running_peak(mode, data, cost):
     df, pos = data
     eq, _, metrics = _run(df, pos, *cost, mode=mode)
-    peak, worst = -math.inf, 0.0
+    peak, worst = 10_000.0, 0.0  # running peak starts at initial capital (bar-0 cost is a drawdown)
     for t, e in enumerate(eq["equity"]):
         peak = max(peak, e)
         dd = e / peak - 1

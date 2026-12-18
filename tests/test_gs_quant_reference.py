@@ -58,7 +58,7 @@ def _bars(seed: int, n: int = 300) -> pd.DataFrame:
 def _positions(seed: int, n: int) -> pd.Series:
     rng = np.random.default_rng(seed + 100)
     pos = (rng.random(n) < 0.5).astype(int)
-    pos[0] = 0  # bar-0 entries in close mode have a separate, known issue (see the xfail test below)
+    pos[0] = 0  # bar-0 entries are covered by test_metrics_match_gs_with_bar0_entry
     return pd.Series(pos)
 
 
@@ -167,11 +167,10 @@ def test_gs_infers_daily_annualization_252():
     assert np.isclose(gsq.volatility(x).iloc[-1], gsq.volatility(x, annualization_factor=252).iloc[-1])
 
 
-# ---------- known issue found by this cross-check ----------
+# ---------- regression: issue found by this cross-check (fixed) ----------
 
-@pytest.mark.xfail(strict=True, reason="close mode: entry cost on bar 0 is left out of total_return/CAGR/max_drawdown "
-                                       "because compute_metrics measures from equity[0], not initial capital")
 def test_close_mode_bar0_entry_cost_counted():
+    """close mode, entry on bar 0: the entry cost was once left out of total_return/CAGR/max_drawdown."""
     # Hand-computed: 1% round cost on entry at bar 0 -> 9,900; +10% on the last bar -> 10,890.
     df = pd.DataFrame({"date": pd.bdate_range("2024-01-01", periods=4), "open": [100.0] * 4,
                        "close": [100.0, 100.0, 100.0, 110.0]})
@@ -180,3 +179,18 @@ def test_close_mode_bar0_entry_cost_counted():
     assert eq["equity"].iloc[-1] == pytest.approx(10_890.0)
     assert metrics["total_return"] == pytest.approx(0.089, abs=TOL)
     assert metrics["max_drawdown"] == pytest.approx(-0.01, abs=TOL)
+    assert metrics["cagr"] == pytest.approx(1.089 ** (252 / 3) - 1, rel=TOL)  # 3 bars of price movement
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_metrics_match_gs_with_bar0_entry(seed):
+    """Same gs-quant checks as above, but with a position on bar 0 in close mode."""
+    df = _bars(seed)
+    pos = _positions(seed, len(df))
+    pos.iloc[0] = 1
+    cfg = BacktestConfig(execution="close")
+    eq, _, metrics = backtest_from_positions(df, positions=pos, config=cfg)
+    curve = pd.Series(eq["equity"].to_numpy(), index=pd.DatetimeIndex(eq["date"]))
+    with_capital = pd.concat([pd.Series([cfg.initial_capital], index=[curve.index[0] - pd.Timedelta(days=1)]), curve])
+    assert abs(metrics["max_drawdown"] - float(gsq.max_drawdown(with_capital).min())) < TOL
+    assert abs(metrics["total_return"] - float(gsq.returns(with_capital, len(with_capital) - 1).iloc[-1])) < TOL
